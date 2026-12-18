@@ -1,0 +1,66 @@
+[package]
+name = "interview-assistant"
+version = "0.1.0"
+description = "Asistente de entrevistas en tiempo real (bilingüe) con captura de audio local, VAD + Whisper y overlay invisible a la captura de pantalla."
+authors = ["Jorge Quintero"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "interview_assistant_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+# VAD Silero vía ONNX Runtime. Desactívalo con --no-default-features si no quieres
+# compilar ONNX Runtime (la app cae a un VAD por energía, de menor precisión).
+default = ["silero-vad"]
+silero-vad = ["dep:ort"]
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api"] }
+tauri-plugin-store = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-os = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-log = "2"
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+thiserror = "2"
+log = "0.4"
+
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+bytes = "1"
+
+cpal = "0.15"
+crossbeam-channel = "0.5"
+
+# Fijada a rc.15: la API de `ort` cambia entre release candidates.
+ort = { version = "=2.0.0-rc.15", optional = true, features = ["download-binaries"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Aceleración Metal en Apple Silicon.
+whisper-rs = { version = "0.13", features = ["metal"] }
+# Captura del audio del sistema (loopback) sin drivers virtuales.
+# Requiere macOS 13+ y el permiso "Grabación de pantalla".
+screencapturekit = "0.3"
+core-media-rs = "0.3"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+# En Windows/Linux deja las features por defecto desactivadas: el usuario puede
+# habilitar "vulkan" (Linux/Windows) o "cuda" desde aquí.
+whisper-rs = { version = "0.13", default-features = false }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

@@ -1,0 +1,25 @@
+# Dependencies and frontend build output
+node_modules/
+dist/
+dist-ssr/
+
+# Rust / Tauri build output
+src-tauri/target/
+
+# Downloaded model files and local model folders
+models/
+ggml-*.bin
+silero_vad.onnx
+
+# Local environment variables (keep the documented template)
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+*.local
